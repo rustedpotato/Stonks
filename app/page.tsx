@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import gsap from "gsap";
+import { motion, AnimatePresence } from "framer-motion";
 import Header from "../components/Header";
 import LoadingOverlay from "../components/LoadingOverlay";
 import CandlestickChart from "../components/CandlestickChart";
@@ -358,217 +359,297 @@ export default function Dashboard() {
       {/* Main Viewport Container */}
       <main className="flex-1 w-full max-w-[1440px] mx-auto p-6 md:p-8 flex flex-col relative z-20">
         
-        {/* HERO / DEFAULT STATE (No stock searched yet) */}
-        {!stockData && !loading && (
-          <div className="flex-1 flex flex-col space-y-7 relative py-2 z-10 select-none">
-            <CircuitTraces />
+        <AnimatePresence mode="wait">
+          {/* HERO / DEFAULT STATE (No stock searched yet) */}
+          {!stockData && !loading && (
+            <motion.div
+              key="landing"
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              variants={{
+                hidden: { opacity: 0 },
+                visible: {
+                  opacity: 1,
+                  transition: {
+                    staggerChildren: 0.08,
+                  },
+                },
+                exit: {
+                  opacity: 0,
+                  y: -15,
+                  transition: { duration: 0.25, ease: "easeOut" },
+                },
+              }}
+              className="flex-1 flex flex-col space-y-7 relative py-2 z-10 select-none"
+            >
+              <CircuitTraces />
 
-            {/* Glowing Hero Title and Ingestion Search Deck */}
-            <div className="landing-panel text-center z-10 w-full max-w-[620px] mx-auto px-6 py-8 rounded-[4px] border border-border-dim/40 bg-surface/50 backdrop-blur-sm shadow-[0_0_30px_rgba(0,0,0,0.5)]">
-              <span className="w-3.5 h-3.5 mx-auto mb-3 bg-accent-cyan shadow-glow-cyan animate-pulse-glow block rounded-[1px]" style={{ boxShadow: 'var(--glow-cyan)' }}></span>
-              
-              <h1 className="font-orbitron font-bold text-[20px] tracking-[0.2em] text-accent-cyan uppercase mb-2">
-                ANALYZE. SYNTHESIZE. DECIDE.
-              </h1>
-              
-              <p className="font-rajdhani text-[12px] font-semibold text-text-secondary tracking-[0.15em] uppercase mb-6">
-                DEPLOY THE AI PIPELINE ON ANY SYMBOL OR DIRECTLY SELECT SECURE NODES
-              </p>
-
-              {/* Central Search Form */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (heroQuery.trim()) handleSearchSubmit(heroQuery);
+              {/* Glowing Hero Title and Ingestion Search Deck */}
+              <motion.div
+                variants={{
+                  hidden: { opacity: 0, y: 20 },
+                  visible: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 260, damping: 22 } },
                 }}
-                className="w-full relative flex items-center"
+                className="landing-panel text-center z-10 w-full max-w-[620px] mx-auto px-6 py-8 rounded-[4px] border border-border-dim/40 bg-surface/50 backdrop-blur-sm shadow-[0_0_30px_rgba(0,0,0,0.5)]"
               >
-                <input
-                  type="text"
-                  value={heroQuery}
-                  onChange={(e) => setHeroQuery(e.target.value)}
-                  placeholder="ENTER SYMBOL (e.g. AAPL, TSLA, RELIANCE)..."
-                  className="w-full bg-surface border border-border-dim focus:border-accent-cyan focus:outline-none rounded-[4px] py-3 pl-5 pr-20 text-text-primary placeholder:text-text-dim/60 font-jetbrains text-sm tracking-widest uppercase transition-all duration-300 focus:shadow-[0_0_15px_rgba(0,212,255,0.25)]"
-                />
-                <button
-                  type="submit"
-                  title="Search Ticker"
-                  className="absolute right-2 bg-accent-cyan/10 border border-accent-cyan/40 hover:border-accent-cyan hover:bg-accent-cyan/20 text-accent-cyan font-rajdhani font-semibold text-[11px] tracking-[0.15em] uppercase px-4 py-1.5 rounded-[2px] transition-all duration-200"
-                >
-                  DEPLOY
-                </button>
-              </form>
-            </div>
-
-            {/* SUGGESTED STOCK NODES */}
-            <div className="landing-panel flex flex-col space-y-3 z-10">
-              <div className="flex items-center space-x-3">
-                <h2 className="font-rajdhani text-[11px] font-bold tracking-[0.2em] text-text-secondary uppercase whitespace-nowrap">
-                  SUGGESTED INTEL NODES
-                </h2>
-                <div className="flex-1 h-[1px] bg-border-dim/55"></div>
-              </div>
-
-              {/* 5-Column suggested tickers grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5 w-full">
-                {SUGGESTED_STOCKS.map((stock) => {
-                  const isUp = stock.change >= 0;
-                  return (
-                    <div
-                      key={stock.symbol}
-                      onClick={() => handleSearchSubmit(stock.symbol)}
-                      className="dashboard-card p-4.5 cursor-pointer group flex flex-col justify-between h-[155px]"
-                    >
-                      <div className="flex justify-between items-start">
-                        <div className="min-w-0 pr-1">
-                          <div className="font-orbitron font-semibold text-sm tracking-wide text-text-primary group-hover:text-accent-cyan transition-colors duration-200 truncate">
-                            {stock.symbol}
-                          </div>
-                          <div className="font-rajdhani text-[10px] font-bold text-text-secondary tracking-wider truncate uppercase">
-                            {stock.name}
-                          </div>
-                        </div>
-                        {/* Glowing Change badge */}
-                        <span className={`font-jetbrains text-[10px] font-bold px-1.5 py-0.5 rounded-[2px] bg-void border shrink-0 ${
-                          isUp 
-                            ? "border-accent-green/30 text-accent-green bg-accent-green/5" 
-                            : "border-accent-red/30 text-accent-red bg-accent-red/5"
-                        }`}>
-                          {isUp ? "▲" : "▼"}{Math.abs(stock.changePct).toFixed(2)}%
-                        </span>
-                      </div>
-
-                      {/* Mini SVG Sparkline Spark-graph */}
-                      <div className="py-2.5 flex justify-center items-center h-10 overflow-hidden">
-                        <Sparkline symbol={stock.symbol} points={stock.sparkline} isPositive={isUp} />
-                      </div>
-
-                      <div className="flex justify-between items-end border-t border-border-dim/40 pt-2 min-w-0">
-                        <span className="font-jetbrains text-[13px] text-text-primary font-medium shrink-0">
-                          ₹{stock.price.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
-                        </span>
-                        <span className="font-rajdhani text-[9px] font-semibold text-accent-cyan opacity-0 group-hover:opacity-100 tracking-[0.1em] uppercase transition-all duration-200 truncate pl-1">
-                          DEPLOY CONSOLE ↵
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* GLOBAL INDEX TELEMETRY */}
-            <div className="landing-panel flex flex-col space-y-3 z-10">
-              <div className="flex items-center space-x-3">
-                <h2 className="font-rajdhani text-[11px] font-bold tracking-[0.2em] text-text-secondary uppercase whitespace-nowrap">
-                  GLOBAL TELEMETRY PULSE
-                </h2>
-                <div className="flex-1 h-[1px] bg-border-dim/55"></div>
-              </div>
-
-              {/* 3-Column index grid */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 w-full">
-                {MARKET_INDICES.map((idx) => (
-                  <div
-                    key={idx.symbol}
-                    className="bg-surface/60 border border-border-dim rounded-[4px] px-5 py-4 flex items-center justify-between transition-all duration-200 hover:border-border-glow hover:bg-elevated/40"
-                  >
-                    <div>
-                      <div className="font-rajdhani text-[10px] font-bold text-text-secondary tracking-[0.15em] uppercase">
-                        {idx.symbol}
-                      </div>
-                      <div className="font-jetbrains font-semibold text-[15px] text-text-primary mt-0.5">
-                        {idx.price}
-                      </div>
-                    </div>
-                    
-                    {/* Sparkline & Badge inline */}
-                    <div className="flex items-center space-x-4">
-                      <Sparkline symbol={idx.symbol} points={idx.sparkline} isPositive={idx.isPositive} />
-                      <div className="flex flex-col text-right">
-                        <span className="font-jetbrains font-semibold text-xs text-accent-green">
-                          {idx.change}
-                        </span>
-                        <span className="font-rajdhani text-[9px] text-text-secondary uppercase tracking-wider">
-                          {idx.changePct}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-          </div>
-        )}
-
-        {/* ACTIVE DASHBOARD RENDER STAGE */}
-        {stockData && aiResult && !loading && (
-          <div ref={gridContainerRef} className="w-full flex flex-col space-y-6">
-            
-            {/* STAGE HEADER (Stock Name & Info) */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between border-b border-border-dim pb-4 space-y-2 md:space-y-0 select-none">
-              <div>
-                <div className="flex items-center space-x-3">
-                  <h1 className="font-orbitron font-semibold text-[26px] tracking-wide text-text-primary">
-                    {stockData.companyName.toUpperCase()}
-                  </h1>
-                  <span className="font-rajdhani text-[10px] font-bold text-text-secondary tracking-[0.15em] border border-border-dim px-2.5 py-0.5 rounded-[2px] uppercase select-none">
-                    {stockData.exchange}:{stockData.symbol}
-                  </span>
-                </div>
+                <span className="w-3.5 h-3.5 mx-auto mb-3 bg-accent-cyan shadow-glow-cyan animate-pulse-glow block rounded-[1px]" style={{ boxShadow: 'var(--glow-cyan)' }}></span>
                 
-                {/* Live Count-Up Price Display */}
-                <div className="flex items-baseline space-x-3 mt-1">
-                  <span className="font-jetbrains font-bold text-[38px] text-text-primary tracking-tighter">
-                    <PriceCountUp endValue={stockData.currentPrice} />
-                  </span>
+                <h1 className="font-orbitron font-bold text-[20px] tracking-[0.2em] text-accent-cyan uppercase mb-2">
+                  ANALYZE. SYNTHESIZE. DECIDE.
+                </h1>
+                
+                <p className="font-rajdhani text-[12px] font-semibold text-text-secondary tracking-[0.15em] uppercase mb-6">
+                  DEPLOY THE AI PIPELINE ON ANY SYMBOL OR DIRECTLY SELECT SECURE NODES
+                </p>
+
+                {/* Central Search Form */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (heroQuery.trim()) handleSearchSubmit(heroQuery);
+                  }}
+                  className="w-full relative flex items-center"
+                >
+                  <input
+                    type="text"
+                    value={heroQuery}
+                    onChange={(e) => setHeroQuery(e.target.value)}
+                    placeholder="ENTER SYMBOL (e.g. AAPL, TSLA, RELIANCE)..."
+                    className="w-full bg-surface border border-border-dim focus:border-accent-cyan focus:outline-none rounded-[4px] py-3 pl-5 pr-20 text-text-primary placeholder:text-text-dim/60 font-jetbrains text-sm tracking-widest uppercase transition-all duration-300 focus:shadow-[0_0_15px_rgba(0,212,255,0.25)]"
+                  />
+                  <motion.button
+                    whileHover={{ scale: 1.05, boxShadow: "0 0 10px rgba(0, 212, 255, 0.4)" }}
+                    whileTap={{ scale: 0.95 }}
+                    type="submit"
+                    title="Search Ticker"
+                    className="absolute right-2 bg-accent-cyan/10 border border-accent-cyan/40 hover:border-accent-cyan hover:bg-accent-cyan/20 text-accent-cyan font-rajdhani font-semibold text-[11px] tracking-[0.15em] uppercase px-4 py-1.5 rounded-[2px] transition-all duration-200"
+                  >
+                    DEPLOY
+                  </motion.button>
+                </form>
+              </motion.div>
+
+              {/* SUGGESTED STOCK NODES */}
+              <motion.div
+                variants={{
+                  hidden: { opacity: 0, y: 20 },
+                  visible: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 260, damping: 22 } },
+                }}
+                className="landing-panel flex flex-col space-y-3 z-10"
+              >
+                <div className="flex items-center space-x-3">
+                  <h2 className="font-rajdhani text-[11px] font-bold tracking-[0.2em] text-text-secondary uppercase whitespace-nowrap">
+                    SUGGESTED INTEL NODES
+                  </h2>
+                  <div className="flex-1 h-[1px] bg-border-dim/55"></div>
+                </div>
+
+                {/* 5-Column suggested tickers grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5 w-full">
+                  {SUGGESTED_STOCKS.map((stock, sIdx) => {
+                    const isUp = stock.change >= 0;
+                    return (
+                      <motion.div
+                        key={stock.symbol}
+                        onClick={() => handleSearchSubmit(stock.symbol)}
+                        initial={{ opacity: 0, y: 15 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 260,
+                          damping: 20,
+                          delay: sIdx * 0.04,
+                        }}
+                        whileHover={{
+                          y: -5,
+                          scale: 1.012,
+                          borderColor: "var(--border-glow)",
+                          boxShadow: "var(--glow-cyan)",
+                        }}
+                        whileTap={{ scale: 0.985 }}
+                        className="dashboard-card p-4.5 cursor-pointer group flex flex-col justify-between h-[155px]"
+                      >
+                        <div className="flex justify-between items-start">
+                          <div className="min-w-0 pr-1">
+                            <div className="font-orbitron font-semibold text-sm tracking-wide text-text-primary group-hover:text-accent-cyan transition-colors duration-200 truncate">
+                              {stock.symbol}
+                            </div>
+                            <div className="font-rajdhani text-[10px] font-bold text-text-secondary tracking-wider truncate uppercase">
+                              {stock.name}
+                            </div>
+                          </div>
+                          {/* Glowing Change badge */}
+                          <span className={`font-jetbrains text-[10px] font-bold px-1.5 py-0.5 rounded-[2px] bg-void border shrink-0 ${
+                            isUp 
+                              ? "border-accent-green/30 text-accent-green bg-accent-green/5" 
+                              : "border-accent-red/30 text-accent-red bg-accent-red/5"
+                          }`}>
+                            {isUp ? "▲" : "▼"}{Math.abs(stock.changePct).toFixed(2)}%
+                          </span>
+                        </div>
+
+                        {/* Mini SVG Sparkline Spark-graph */}
+                        <div className="py-2.5 flex justify-center items-center h-10 overflow-hidden">
+                          <Sparkline symbol={stock.symbol} points={stock.sparkline} isPositive={isUp} />
+                        </div>
+
+                        <div className="flex justify-between items-end border-t border-border-dim/40 pt-2 min-w-0">
+                          <span className="font-jetbrains text-[13px] text-text-primary font-medium shrink-0">
+                            ₹{stock.price.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                          </span>
+                          <span className="font-rajdhani text-[9px] font-semibold text-accent-cyan opacity-0 group-hover:opacity-100 tracking-[0.1em] uppercase transition-all duration-200 truncate pl-1">
+                            DEPLOY CONSOLE ↵
+                          </span>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              </motion.div>
+
+              {/* GLOBAL INDEX TELEMETRY */}
+              <motion.div
+                variants={{
+                  hidden: { opacity: 0, y: 20 },
+                  visible: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 260, damping: 22 } },
+                }}
+                className="landing-panel flex flex-col space-y-3 z-10"
+              >
+                <div className="flex items-center space-x-3">
+                  <h2 className="font-rajdhani text-[11px] font-bold tracking-[0.2em] text-text-secondary uppercase whitespace-nowrap">
+                    GLOBAL TELEMETRY PULSE
+                  </h2>
+                  <div className="flex-1 h-[1px] bg-border-dim/55"></div>
+                </div>
+
+                {/* 3-Column index grid */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 w-full">
+                  {MARKET_INDICES.map((idx, mIdx) => (
+                    <motion.div
+                      key={idx.symbol}
+                      initial={{ opacity: 0, y: 15 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        type: "spring",
+                        stiffness: 260,
+                        damping: 20,
+                        delay: mIdx * 0.05,
+                      }}
+                      whileHover={{
+                        y: -4,
+                        scale: 1.01,
+                        borderColor: "var(--border-glow)",
+                        boxShadow: "var(--glow-cyan)",
+                      }}
+                      whileTap={{ scale: 0.99 }}
+                      className="bg-surface/60 border border-border-dim rounded-[4px] px-5 py-4 flex items-center justify-between cursor-pointer transition-colors duration-200 hover:bg-elevated/40"
+                    >
+                      <div>
+                        <div className="font-rajdhani text-[10px] font-bold text-text-secondary tracking-[0.15em] uppercase">
+                          {idx.symbol}
+                        </div>
+                        <div className="font-jetbrains font-semibold text-[15px] text-text-primary mt-0.5">
+                          {idx.price}
+                        </div>
+                      </div>
+                      
+                      {/* Sparkline & Badge inline */}
+                      <div className="flex items-center space-x-4">
+                        <Sparkline symbol={idx.symbol} points={idx.sparkline} isPositive={idx.isPositive} />
+                        <div className="flex flex-col text-right">
+                          <span className="font-jetbrains font-semibold text-xs text-accent-green">
+                            {idx.change}
+                          </span>
+                          <span className="font-rajdhani text-[9px] text-text-secondary uppercase tracking-wider">
+                            {idx.changePct}
+                          </span>
+                        </div>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              </motion.div>
+
+            </motion.div>
+          )}
+
+          {/* ACTIVE DASHBOARD RENDER STAGE */}
+          {stockData && aiResult && !loading && (
+            <motion.div
+              key="dashboard"
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -15 }}
+              transition={{ duration: 0.35, ease: "easeInOut" }}
+              ref={gridContainerRef}
+              className="w-full flex flex-col space-y-6"
+            >
+              
+              {/* STAGE HEADER (Stock Name & Info) */}
+              <div className="flex flex-col md:flex-row md:items-end justify-between border-b border-border-dim pb-4 space-y-2 md:space-y-0 select-none">
+                <div>
+                  <div className="flex items-center space-x-3">
+                    <h1 className="font-orbitron font-semibold text-[26px] tracking-wide text-text-primary">
+                      {stockData.companyName.toUpperCase()}
+                    </h1>
+                    <span className="font-rajdhani text-[10px] font-bold text-text-secondary tracking-[0.15em] border border-border-dim px-2.5 py-0.5 rounded-[2px] uppercase select-none">
+                      {stockData.exchange}:{stockData.symbol}
+                    </span>
+                  </div>
                   
-                  {/* Delta indicator */}
-                  <span className={`font-jetbrains font-semibold text-lg flex items-center ${
-                    stockData.priceChange >= 0 ? "text-accent-green" : "text-accent-red"
-                  }`}>
-                    {stockData.priceChange >= 0 ? "▲" : "▼"}{stockData.priceChange >= 0 ? "+" : ""}{stockData.priceChange.toFixed(2)} ({stockData.priceChangePercent >= 0 ? "+" : ""}{stockData.priceChangePercent.toFixed(2)}%)
-                  </span>
+                  {/* Live Count-Up Price Display */}
+                  <div className="flex items-baseline space-x-3 mt-1">
+                    <span className="font-jetbrains font-bold text-[38px] text-text-primary tracking-tighter">
+                      <PriceCountUp endValue={stockData.currentPrice} />
+                    </span>
+                    
+                    {/* Delta indicator */}
+                    <span className={`font-jetbrains font-semibold text-lg flex items-center ${
+                      stockData.priceChange >= 0 ? "text-accent-green" : "text-accent-red"
+                    }`}>
+                      {stockData.priceChange >= 0 ? "▲" : "▼"}{stockData.priceChange >= 0 ? "+" : ""}{stockData.priceChange.toFixed(2)} ({stockData.priceChangePercent >= 0 ? "+" : ""}{stockData.priceChangePercent.toFixed(2)}%)
+                    </span>
+                  </div>
+                </div>
+
+                {/* Status stamp */}
+                <div className="font-rajdhani text-[11px] font-bold tracking-[0.18em] text-text-dim text-right uppercase">
+                  QUANT FEED STATUS: ONLINE
                 </div>
               </div>
 
-              {/* Status stamp */}
-              <div className="font-rajdhani text-[11px] font-bold tracking-[0.18em] text-text-dim text-right uppercase">
-                QUANT FEED STATUS: ONLINE
-              </div>
-            </div>
+              {/* 70/30 GRID COLUMN SPLIT LAYOUT */}
+              <div className="grid grid-cols-1 xl:grid-cols-[1fr_0.43fr] gap-4 items-start w-full">
+                
+                {/* LEFT COLUMN: Candlestick price chart */}
+                <div className="w-full flex flex-col">
+                  <CandlestickChart
+                    candles={stockData.candles}
+                    support={aiResult.support}
+                    resistance={aiResult.resistance}
+                  />
+                </div>
 
-            {/* 70/30 GRID COLUMN SPLIT LAYOUT */}
-            <div className="grid grid-cols-1 xl:grid-cols-[1fr_0.43fr] gap-4 items-start w-full">
-              
-              {/* LEFT COLUMN: Candlestick price chart */}
-              <div className="w-full flex flex-col">
-                <CandlestickChart
-                  candles={stockData.candles}
-                  support={aiResult.support}
-                  resistance={aiResult.resistance}
-                />
-              </div>
+                {/* RIGHT COLUMN: AI Brain Panel summary card stack */}
+                <div className="w-full">
+                  <AIBrainPanel aiResult={aiResult} />
+                </div>
 
-              {/* RIGHT COLUMN: AI Brain Panel summary card stack */}
-              <div className="w-full">
-                <AIBrainPanel aiResult={aiResult} />
               </div>
 
-            </div>
+              {/* BOTTOM CONTEXT SECTION (Fundamentals & News stacks) */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full pt-4 pb-10 border-t border-border-dim/40">
+                {/* Fundamentals Grid */}
+                <FundamentalsGrid fundamentals={stockData.fundamentals} />
+                
+                {/* Recent news stack */}
+                <NewsFeed news={stockData.news} />
+              </div>
 
-            {/* BOTTOM CONTEXT SECTION (Fundamentals & News stacks) */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full pt-4 pb-10 border-t border-border-dim/40">
-              {/* Fundamentals Grid */}
-              <FundamentalsGrid fundamentals={stockData.fundamentals} />
-              
-              {/* Recent news stack */}
-              <NewsFeed news={stockData.news} />
-            </div>
-
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
       </main>
     </div>

@@ -10,6 +10,7 @@ import {
   Bar,
   ReferenceLine,
   CartesianGrid,
+  Line,
 } from "recharts";
 import { Candle } from "../app/actions/fetchStockData";
 
@@ -159,9 +160,100 @@ export default function CandlestickChart({ candles, support, resistance }: Candl
 
   return (
     <div className="w-full flex flex-col space-y-4">
-      {/* Interactive Candlestick Chart Window */}
+      
+      {/* Primary Chart Title */}
+      <div className="flex items-center justify-between border-b border-border-dim/40 pb-2">
+        <span className="font-rajdhani text-[10px] font-bold text-text-secondary tracking-[0.2em] uppercase">
+          PRIMARY PRICE TREND (LINE) & VOLUME (BAR)
+        </span>
+        <span className="font-jetbrains text-[9px] text-accent-cyan tracking-wider uppercase select-none">
+          MAIN CONSOLE
+        </span>
+      </div>
+
+      {/* Primary Indicator Chart Window (Close Price Line + Volume Bar) */}
       <div 
-        className="w-full h-[360px] bg-elevated border border-border-dim rounded-[4px] p-4 relative chart-container-crosshair"
+        className="w-full h-[320px] bg-elevated border border-border-dim rounded-[4px] p-4 relative chart-container-crosshair"
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart
+            data={filteredData}
+            margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+          >
+            <CartesianGrid stroke="var(--border-dim)" strokeDasharray="3 3" vertical={false} />
+            
+            <XAxis
+              dataKey="date"
+              stroke="var(--text-secondary)"
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: "var(--text-secondary)", fontSize: 10, fontFamily: "JetBrains Mono" }}
+            />
+            
+            {/* Price YAxis */}
+            <YAxis
+              yAxisId="price"
+              domain={[domainMin, domainMax]}
+              stroke="var(--text-secondary)"
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: "var(--text-secondary)", fontSize: 10, fontFamily: "JetBrains Mono" }}
+            />
+
+            {/* Volume YAxis */}
+            <YAxis
+              yAxisId="volume"
+              orientation="right"
+              domain={[0, maxVolume]}
+              stroke="var(--text-secondary)"
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: "var(--text-secondary)", fontSize: 10, fontFamily: "JetBrains Mono" }}
+              tickFormatter={(val) => `${(val / 1e6).toFixed(1)}M`}
+            />
+
+            <Tooltip content={<CustomTooltip />} />
+
+            {/* Volume Bars */}
+            <Bar
+              yAxisId="volume"
+              dataKey="volume"
+              fill="rgba(0, 212, 255, 0.25)"
+              stroke="rgba(0, 212, 255, 0.55)"
+              strokeWidth={1}
+              barSize={6}
+            />
+
+            {/* Close Price Line */}
+            <Line
+              yAxisId="price"
+              type="monotone"
+              dataKey="close"
+              stroke="var(--accent-cyan)"
+              strokeWidth={2}
+              dot={false}
+              activeDot={{ r: 4, stroke: "var(--bg-void)", strokeWidth: 1.5 }}
+              style={{
+                filter: "drop-shadow(0 0 4px rgba(0, 212, 255, 0.45))",
+              }}
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+
+      {/* Secondary Chart Title */}
+      <div className="flex items-center justify-between border-b border-border-dim/40 pb-2 pt-2">
+        <span className="font-rajdhani text-[10px] font-bold text-text-secondary tracking-[0.2em] uppercase">
+          SECONDARY OHLCV PRICE ACTION (CANDLESTICKS)
+        </span>
+        <span className="font-jetbrains text-[9px] text-accent-cyan tracking-wider uppercase select-none">
+          SYNCHRONIZED
+        </span>
+      </div>
+
+      {/* Secondary Candlestick Chart Window */}
+      <div 
+        className="w-full h-[180px] bg-elevated border border-border-dim rounded-[4px] p-4 relative chart-container-crosshair animate-fade-in"
       >
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
@@ -176,7 +268,7 @@ export default function CandlestickChart({ candles, support, resistance }: Candl
               stroke="var(--text-secondary)"
               tickLine={false}
               axisLine={false}
-              tick={{ fill: "var(--text-secondary)", fontSize: 10, fontFamily: "JetBrains Mono" }}
+              tick={{ fill: "var(--text-secondary)", fontSize: 9, fontFamily: "JetBrains Mono" }}
             />
             
             {/* Primary YAxis (Price) */}
@@ -186,15 +278,7 @@ export default function CandlestickChart({ candles, support, resistance }: Candl
               stroke="var(--text-secondary)"
               tickLine={false}
               axisLine={false}
-              tick={{ fill: "var(--text-secondary)", fontSize: 10, fontFamily: "JetBrains Mono" }}
-            />
-
-            {/* Secondary YAxis (Volume, hidden) */}
-            <YAxis
-              yAxisId="volume"
-              orientation="right"
-              domain={[0, maxVolume * 3.3]} // Set volume maximum domain high to push volume bars down
-              display="none"
+              tick={{ fill: "var(--text-secondary)", fontSize: 9, fontFamily: "JetBrains Mono" }}
             />
 
             {/* Custom Tooltip */}
@@ -207,16 +291,7 @@ export default function CandlestickChart({ candles, support, resistance }: Candl
               shape={<CandlestickBar />}
             />
 
-            {/* 2. Volume series (translucent bottom bars) */}
-            <Bar
-              yAxisId="volume"
-              dataKey="volume"
-              fill="var(--accent-cyan)"
-              opacity={0.15}
-              barSize={6}
-            />
-
-            {/* 3. AI Support Level Reference Line */}
+            {/* 2. AI Support Level Reference Line */}
             {support && (
               <ReferenceLine
                 yAxisId="price"
@@ -235,7 +310,7 @@ export default function CandlestickChart({ candles, support, resistance }: Candl
               />
             )}
 
-            {/* 4. AI Resistance Level Reference Line */}
+            {/* 3. AI Resistance Level Reference Line */}
             {resistance && (
               <ReferenceLine
                 yAxisId="price"
@@ -258,7 +333,7 @@ export default function CandlestickChart({ candles, support, resistance }: Candl
       </div>
 
       {/* Timeframe selector controls */}
-      <div className="flex items-center space-x-2">
+      <div className="flex items-center space-x-2 pt-1.5">
         {timeframes.map((tf) => {
           const isActive = timeframe === tf;
           return (

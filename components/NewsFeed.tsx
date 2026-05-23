@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { motion } from "framer-motion";
 import { NewsItem } from "../app/actions/fetchStockData";
 
 interface NewsFeedProps {
@@ -27,34 +28,42 @@ export default function NewsFeed({ news }: NewsFeedProps) {
           displayNews.map((item, idx) => {
             const isMobileHidden = idx >= 3; // mobile viewport limits feed to 3 items
             return (
-              <a
+              <motion.a
                 key={idx}
                 href={item.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 title={`Open news from ${item.source} in a new tab`}
+                initial={{ opacity: 0, x: -16 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{
+                  type: "spring",
+                  stiffness: 260,
+                  damping: 22,
+                  delay: idx * 0.06, // Staggered list glide in!
+                }}
                 className={`flex items-center justify-between border-l-4 border-border-dim hover:border-accent-cyan bg-transparent py-3.5 pl-4 pr-2 transition-all duration-200 cursor-pointer group ${
                   isMobileHidden ? "hidden md:flex" : "flex"
                 }`}
               >
                 {/* News content info */}
-                <div className="flex items-center space-x-4 min-w-0 flex-1 pr-6">
+                <div className="flex flex-col md:flex-row md:items-center space-y-2 md:space-y-0 md:space-x-4 min-w-0 flex-1 pr-6">
                   {/* Source Badge */}
-                  <span className="font-rajdhani text-[10px] font-bold tracking-wider text-accent-cyan px-2 py-0.5 border border-border-dim rounded-[2px] bg-transparent group-hover:border-accent-cyan/60 group-hover:bg-accent-cyan/5 transition-all duration-200 uppercase whitespace-nowrap select-none">
+                  <span className="font-inter text-[10px] font-bold tracking-widest text-accent-cyan px-2 py-0.5 border border-border-dim rounded-[2px] bg-transparent group-hover:border-accent-cyan/60 group-hover:bg-accent-cyan/5 transition-all duration-200 uppercase whitespace-nowrap select-none w-fit">
                     {item.source}
                   </span>
 
-                  {/* Truncated Headline */}
-                  <h3 className="font-inter font-medium text-[13px] text-text-primary group-hover:text-accent-cyan transition-colors duration-200 truncate flex-1">
+                  {/* Wrapped Headline with better contrast and spacing */}
+                  <h3 className="font-inter font-medium text-[14px] text-text-primary group-hover:text-accent-cyan transition-colors duration-200 line-clamp-2 leading-relaxed flex-1">
                     {item.headline}
                   </h3>
                 </div>
 
                 {/* Right-aligned Relative timestamp */}
-                <span className="font-rajdhani text-[11px] font-medium text-text-secondary group-hover:text-text-primary transition-colors duration-200 whitespace-nowrap select-none">
+                <span className="font-inter text-[11px] font-semibold text-text-secondary group-hover:text-text-primary transition-colors duration-200 whitespace-nowrap select-none">
                   {item.timestamp}
                 </span>
-              </a>
+              </motion.a>
             );
           })
         ) : (

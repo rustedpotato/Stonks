@@ -9,6 +9,7 @@ export interface AIAnalysisResult {
   confidence: number;
   support: number;
   resistance: number;
+  recommendation: "YES" | "NO";
 }
 
 // Highly realistic dynamic fallback financial analyst
@@ -71,8 +72,12 @@ function generateSyntheticAnalysis(
     confidence = Math.floor(60 + Math.random() * 20);
   }
 
+  const recommendation = (sentiment === "Highly Bullish" || sentiment === "Bullish") ? "YES" : "NO";
+
   // Generate a premium 3-paragraph summary customized to the stock and its current metrics
   summary = `${symbol} is currently ${sentimentColorText}, closing its latest trading session at ₹${currentPrice.toFixed(2)}. Over the last 20 trading periods, the stock has experienced an active range between a low of ₹${minPrice.toFixed(2)} and a high of ₹${maxPrice.toFixed(2)}. The current technical posture demonstrates crucial support solidified near ₹${support.toFixed(2)}, backed by historical buying interest, while overhead resistance remains centered around ₹${resistance.toFixed(2)}.
+  
+Investment Recommendation: ${recommendation === "YES" ? "YES (Highly recommended buy index threshold met)" : "NO (Conservative hold boundary activated)"}.
 
 From a fundamental perspective, ${symbol} displays a P/E ratio of ${fundamentals.peRatio || "N/A"} and a total market capitalization of ${fundamentals.marketCap || "N/A"}. Recent financial news indicates strong discussion around the company's growth vectors. In particular, headlines from ${news[0]?.source || "Reuters"} and ${news[1]?.source || "Bloomberg"} spotlight key strategic transformations in the company's product lines, aligning with their broad 2026 expansion strategy.
 
@@ -84,6 +89,7 @@ Looking forward, quantitative indicators suggest a confidence index of ${confide
     confidence,
     support,
     resistance,
+    recommendation,
   };
 }
 
@@ -130,7 +136,8 @@ Return precisely this JSON schema:
   "sentiment": "Highly Bullish|Bullish|Neutral|Bearish|Highly Bearish",
   "confidence": number (0-100 representing confidence score in your sentiment),
   "support": number (calculated support price level matching the price scale of the stock in INR rupees ₹),
-  "resistance": number (calculated resistance price level matching the price scale of the stock in INR rupees ₹)
+  "resistance": number (calculated resistance price level matching the price scale of the stock in INR rupees ₹),
+  "recommendation": "YES" | "NO" (YES if highly bullish or bullish trend, NO if bearish, highly bearish, or neutral/uncertain trend. MUST be exactly "YES" or "NO")
 }`;
 
     const userPrompt = `Analyze ${symbol}.
@@ -148,7 +155,7 @@ EPS: ${fundamentals.eps}
 Recent news headlines:
 ${news.map((n, i) => `${i+1}. [${n.source}] ${n.headline}`).join("\n")}
 
-Based on the raw technical daily trend, key price levels, fundamental growth, and news sentiments, generate the market summary, sentiment score, confidence percentage, and calculated support/resistance levels. Ensure support is set below current price (${last20Candles[last20Candles.length-1].close}) and resistance is set above current price. All calculated support and resistance levels must be in INR (₹) matching the currency of the input candle prices.`;
+Based on the raw technical daily trend, key price levels, fundamental growth, and news sentiments, generate the market summary, sentiment score, confidence percentage, calculated support/resistance levels, and definitive investment recommendation. Ensure support is set below current price (${last20Candles[last20Candles.length-1].close}) and resistance is set above current price. All calculated support and resistance levels must be in INR (₹) matching the currency of the input candle prices. The recommendation must be a definitive single-word YES or NO indicating whether the user should invest right now.`;
 
     const message = await anthropic.messages.create({
       model: "claude-sonnet-4-20250514", // As requested by user: claude-sonnet-4-20250514
@@ -182,6 +189,11 @@ Based on the raw technical daily trend, key price levels, fundamental growth, an
       parsedResult.support = Number(parseFloat(String(parsedResult.support)).toFixed(2));
       parsedResult.resistance = Number(parseFloat(String(parsedResult.resistance)).toFixed(2));
       parsedResult.confidence = Math.round(Number(parsedResult.confidence));
+      
+      // Ensure recommendation is present
+      if (!parsedResult.recommendation) {
+        parsedResult.recommendation = (parsedResult.sentiment === "Highly Bullish" || parsedResult.sentiment === "Bullish") ? "YES" : "NO";
+      }
       
       return NextResponse.json(parsedResult);
     } catch {

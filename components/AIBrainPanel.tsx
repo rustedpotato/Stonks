@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 
 interface AIResult {
   summary: string;
@@ -8,6 +9,7 @@ interface AIResult {
   confidence: number;
   support: number;
   resistance: number;
+  recommendation: "YES" | "NO";
 }
 
 interface AIBrainPanelProps {
@@ -74,7 +76,7 @@ const TypewriterText = ({ text, speed = 25 }: TypewriterProps) => {
 
 // 3. Main AIBrainPanel component
 export default function AIBrainPanel({ aiResult }: AIBrainPanelProps) {
-  const { summary, sentiment, confidence, support, resistance } = aiResult;
+  const { summary, sentiment, confidence, support, resistance, recommendation } = aiResult;
 
   // Retrieve sentiment configuration for LED gauge and glows
   const getSentimentConfig = (sent: string) => {
@@ -153,7 +155,20 @@ export default function AIBrainPanel({ aiResult }: AIBrainPanelProps) {
             {[1, 2, 3, 4, 5].map((dotIndex) => {
               const isFilled = dotIndex <= config.dots;
               return (
-                <svg key={dotIndex} width="10" height="10" viewBox="0 0 10 10">
+                <motion.svg
+                  key={dotIndex}
+                  width="10"
+                  height="10"
+                  viewBox="0 0 10 10"
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{
+                    type: "spring",
+                    stiffness: 350,
+                    damping: 15,
+                    delay: dotIndex * 0.07, // Staggered spring popup pops!
+                  }}
+                >
                   <circle
                     cx="5"
                     cy="5"
@@ -163,11 +178,25 @@ export default function AIBrainPanel({ aiResult }: AIBrainPanelProps) {
                     strokeWidth={1}
                     className="transition-colors duration-300"
                   />
-                </svg>
+                </motion.svg>
               );
             })}
             <span className={`font-orbitron font-semibold text-[15px] pl-3 tracking-wide ${config.textColor}`}>
               {config.label}
+            </span>
+          </div>
+
+          {/* Glowing Decision Badge */}
+          <div className="flex flex-col items-end shrink-0 pl-4">
+            <span className="font-rajdhani text-[8px] font-bold text-text-secondary tracking-widest uppercase mb-1">
+              DECISION
+            </span>
+            <span className={`font-orbitron font-bold text-[11px] px-2.5 py-1 rounded-[2px] border tracking-wider ${
+              recommendation === "YES"
+                ? "border-accent-green/50 text-accent-green bg-accent-green/10 shadow-[0_0_10px_rgba(0,255,136,0.15)]"
+                : "border-accent-red/50 text-accent-red bg-accent-red/10 shadow-[0_0_10px_rgba(255,51,102,0.15)]"
+            }`}>
+              {recommendation === "YES" ? "YES // INVEST" : "NO // AVOID"}
             </span>
           </div>
         </div>
