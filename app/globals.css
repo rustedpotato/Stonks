@@ -1,0 +1,182 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-void: #020810;
+  --bg-surface: #0A1628;
+  --bg-elevated: #0F1E35;
+  --border-dim: #1A2F4A;
+  --border-glow: #00D4FF;
+  --accent-cyan: #00D4FF;
+  --accent-green: #00FF88;
+  --accent-red: #FF3366;
+  --accent-amber: #FFB800;
+  --accent-violet: #9D4EFF;
+  --text-primary: #E8F4FF;
+  --text-secondary: #6B8FAB;
+  --text-dim: #2E4A66;
+
+  --glow-cyan: 0 0 20px rgba(0, 212, 255, 0.4);
+  --glow-green: 0 0 16px rgba(0, 255, 136, 0.35);
+  --glow-red: 0 0 16px rgba(255, 51, 102, 0.35);
+  --glow-amber: 0 0 16px rgba(255, 184, 0, 0.3);
+}
+
+@keyframes pulse-glow-cyan {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(0, 212, 255, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(0, 212, 255, 0.5);
+  }
+}
+
+@keyframes pulse-glow-green {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(0, 255, 136, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(0, 255, 136, 0.55);
+  }
+}
+
+@keyframes pulse-glow-red {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(255, 51, 102, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(255, 51, 102, 0.55);
+  }
+}
+
+@keyframes pulse-glow-amber {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(255, 184, 0, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(255, 184, 0, 0.55);
+  }
+}
+
+/* Base Body Modifications */
+body {
+  color: var(--text-primary);
+  background-color: var(--bg-void);
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Repeating terminal-floor grid overlay */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: 
+    linear-gradient(to right, var(--border-dim) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-dim) 1px, transparent 1px);
+  background-size: 40px 40px;
+  opacity: 0.025;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Scanline effect on the full page */
+body::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 1px,
+    rgba(232, 244, 255, 0.15) 1px,
+    rgba(232, 244, 255, 0.15) 2px
+  );
+  background-size: 100% 4px;
+  opacity: 0.02;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* Custom Scrollbar */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-dim) transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border-dim);
+  border-radius: 2px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-cyan);
+}
+
+/* Neo-Future 2026 Core Component Utility Styles */
+.dashboard-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-dim);
+  border-radius: 4px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.dashboard-card:hover {
+  border-color: var(--border-glow);
+  box-shadow: var(--glow-cyan);
+}
+
+/* Terminal Blinking Cursor */
+.terminal-cursor {
+  display: inline-block;
+  width: 8px;
+  height: 15px;
+  background-color: var(--accent-cyan);
+  animation: blink 1s step-end infinite;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+@keyframes blink {
+  from, to { background-color: transparent }
+  50% { background-color: var(--accent-cyan) }
+}
+
+/* Shimmer Shading for Skeletons */
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--bg-elevated) 25%,
+    var(--border-dim) 50%,
+    var(--bg-elevated) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer-anim 1.5s infinite linear;
+}
+
+@keyframes shimmer-anim {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* CSS helper for crosshair cursor inside chart container */
+.chart-container-crosshair .recharts-wrapper {
+  cursor: crosshair !important;
+}
