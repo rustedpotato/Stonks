@@ -120,6 +120,46 @@ const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
   return null;
 };
 
+// Dynamically calculate 14-period Wilder's Smoothed RSI (Relative Strength Index)
+const calculateRSI = (data: Candle[]) => {
+  if (data.length < 15) return [];
+  
+  const rsiValues: { date: string; rsi: number }[] = [];
+  
+  let gains = 0;
+  let losses = 0;
+
+  // First 14 days gain/loss
+  for (let i = 1; i <= 14; i++) {
+    const diff = data[i].close - data[i - 1].close;
+    if (diff > 0) {
+      gains += diff;
+    } else {
+      losses -= diff;
+    }
+  }
+
+  let avgGain = gains / 14;
+  let avgLoss = losses / 14;
+
+  let rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
+  rsiValues.push({ date: data[14].date, rsi: Number((100 - 100 / (1 + rs)).toFixed(2)) });
+
+  for (let i = 15; i < data.length; i++) {
+    const diff = data[i].close - data[i - 1].close;
+    const gain = diff > 0 ? diff : 0;
+    const loss = diff < 0 ? -diff : 0;
+
+    avgGain = (avgGain * 13 + gain) / 14;
+    avgLoss = (avgLoss * 13 + loss) / 14;
+
+    rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
+    rsiValues.push({ date: data[i].date, rsi: Number((100 - 100 / (1 + rs)).toFixed(2)) });
+  }
+
+  return rsiValues;
+};
+
 export default function CandlestickChart({ candles, support, resistance }: CandlestickChartProps) {
   const [timeframe, setTimeframe] = useState("6M");
 
@@ -143,6 +183,11 @@ export default function CandlestickChart({ candles, support, resistance }: Candl
   };
 
   const filteredData = filterCandlesByTimeframe();
+
+  // Calculate full RSI and then filter to match the timeframe's date window
+  const fullRsiData = calculateRSI(candles);
+  const filteredDates = new Set(filteredData.map((c) => c.date));
+  const rsiData = fullRsiData.filter((item) => filteredDates.has(item.date));
 
   // Find max volume to scale volume bars correctly in secondary YAxis
   const maxVolume = Math.max(...filteredData.map((c) => c.volume), 1000000);
@@ -328,6 +373,116 @@ export default function CandlestickChart({ candles, support, resistance }: Candl
                 }}
               />
             )}
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+
+      {/* Synchronized RSI Technical Indicator Panel (Idea 1) */}
+      <div className="flex items-center justify-between border-b border-border-dim/40 pb-2 pt-2">
+        <span className="font-rajdhani text-[10px] font-bold text-text-secondary tracking-[0.2em] uppercase">
+          TECHNICAL RSI OSCILLATOR (14D WILDER)
+        </span>
+        <span className="font-jetbrains text-[9px] text-accent-cyan tracking-wider uppercase select-none">
+          SYNCHRONIZED
+        </span>
+      </div>
+
+      <div 
+        className="w-full h-[110px] bg-elevated border border-border-dim rounded-[4px] p-4 relative chart-container-crosshair animate-fade-in"
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart
+            data={rsiData.length > 0 ? rsiData : [{ date: "", rsi: 50 }]}
+            margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+          >
+            <CartesianGrid stroke="var(--border-dim)" strokeDasharray="3 3" vertical={false} />
+            
+            <XAxis
+              dataKey="date"
+              stroke="var(--text-secondary)"
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: "var(--text-secondary)", fontSize: 9, fontFamily: "JetBrains Mono" }}
+            />
+            
+            <YAxis
+              domain={[0, 100]}
+              stroke="var(--text-secondary)"
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: "var(--text-secondary)", fontSize: 9, fontFamily: "JetBrains Mono" }}
+              ticks={[30, 50, 70]}
+            />
+
+            <Tooltip
+              content={({ active, payload }) => {
+                if (active && payload && payload.length) {
+                  const data = payload[0].payload;
+                  return (
+                    <div className="bg-surface border border-accent-violet p-3 rounded-[4px] font-jetbrains text-[10px] leading-relaxed shadow-glow-red">
+                      <div className="font-rajdhani text-[11px] font-bold text-text-secondary tracking-wider mb-1 border-b border-border-dim pb-1 uppercase">
+                        {data.date}
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-text-secondary">RSI (14):</span>
+                        <span className="font-bold text-accent-violet">{Number(data.rsi).toFixed(2)}</span>
+                      </div>
+                    </div>
+                  );
+                }
+                return null;
+              }}
+            />
+
+            {/* Overbought Reference Line at 70 */}
+            <ReferenceLine
+              y={70}
+              stroke="var(--accent-red)"
+              strokeDasharray="3 3"
+              label={{
+                value: "OB 70",
+                fill: "var(--accent-red)",
+                fontFamily: "Rajdhani",
+                fontSize: 8,
+                fontWeight: 600,
+                position: "right",
+              }}
+            />
+
+            {/* Neutral Reference Line at 50 */}
+            <ReferenceLine
+              y={50}
+              stroke="var(--text-dim)"
+              strokeDasharray="2 2"
+            />
+
+            {/* Oversold Reference Line at 30 */}
+            <ReferenceLine
+              y={30}
+              stroke="var(--accent-green)"
+              strokeDasharray="3 3"
+              label={{
+                value: "OS 30",
+                fill: "var(--accent-green)",
+                fontFamily: "Rajdhani",
+                fontSize: 8,
+                fontWeight: 600,
+                position: "right",
+              }}
+            />
+
+            {/* RSI Indicator Line */}
+            <Line
+              type="monotone"
+              dataKey="rsi"
+              stroke="var(--accent-violet)"
+              strokeWidth={1.75}
+              dot={false}
+              activeDot={{ r: 4, stroke: "var(--bg-void)", strokeWidth: 1.5 }}
+              style={{
+                filter: "drop-shadow(0 0 3px rgba(157, 78, 255, 0.4))",
+              }}
+            />
           </ComposedChart>
         </ResponsiveContainer>
       </div>

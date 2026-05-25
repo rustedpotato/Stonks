@@ -9,6 +9,7 @@ import CandlestickChart from "../components/CandlestickChart";
 import AIBrainPanel from "../components/AIBrainPanel";
 import FundamentalsGrid from "../components/FundamentalsGrid";
 import NewsFeed from "../components/NewsFeed";
+import PortfolioSandbox from "../components/PortfolioSandbox";
 import { fetchStockData, StockDataPayload } from "./actions/fetchStockData";
 import { AIAnalysisResult } from "./api/analyze/route";
 // Price ticker count-up component using requestAnimationFrame (1.2s duration)
@@ -199,6 +200,9 @@ export default function Dashboard() {
   const [headerError, setHeaderError] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
 
+  // Live price fluctuation states (Idea 2)
+  const [priceDirection, setPriceDirection] = useState<"UP" | "DOWN" | "STABLE">("STABLE");
+
   // Grid container reference for GSAP animation
   const gridContainerRef = useRef<HTMLDivElement>(null);
 
@@ -315,6 +319,53 @@ export default function Dashboard() {
         );
       }
     }
+  }, [stockData, loading]);
+
+  // Live Ticking Ticker Feed (Idea 2)
+  useEffect(() => {
+    if (!stockData || loading) return;
+
+    const interval = setInterval(() => {
+      // Small random walk: -0.15% to +0.20% fluctuation
+      const percentChange = -0.0015 + Math.random() * 0.0035;
+      const priceDelta = stockData.currentPrice * percentChange;
+      const nextPrice = Math.max(1, stockData.currentPrice + priceDelta);
+      
+      const nextPriceChange = stockData.priceChange + priceDelta;
+      const nextPriceChangePct = (nextPriceChange / (stockData.currentPrice - stockData.priceChange)) * 100;
+
+      // Update priceDirection state to trigger styling indicators
+      const direction = priceDelta > 0 ? "UP" : "DOWN";
+      setPriceDirection(direction);
+
+      // Clear price direction after 800ms
+      setTimeout(() => setPriceDirection("STABLE"), 800);
+
+      setStockData((prev) => {
+        if (!prev) return null;
+        
+        // Append this ticking close price directly to the latest historical candle close price to update indicators in real-time
+        const updatedCandles = [...prev.candles];
+        if (updatedCandles.length > 0) {
+          const lastCandle = { ...updatedCandles[updatedCandles.length - 1] };
+          lastCandle.close = Number(nextPrice.toFixed(2));
+          lastCandle.high = Math.max(lastCandle.high, lastCandle.close);
+          lastCandle.low = Math.min(lastCandle.low, lastCandle.close);
+          updatedCandles[updatedCandles.length - 1] = lastCandle;
+        }
+
+        return {
+          ...prev,
+          currentPrice: Number(nextPrice.toFixed(2)),
+          priceChange: Number(nextPriceChange.toFixed(2)),
+          priceChangePercent: Number(nextPriceChangePct.toFixed(2)),
+          candles: updatedCandles,
+        };
+      });
+
+    }, 2800); // ticks every 2.8s
+
+    return () => clearInterval(interval);
   }, [stockData, loading]);
 
   // Vintage Cathode CRT Screen Flash on Mount
@@ -600,7 +651,13 @@ export default function Dashboard() {
                   
                   {/* Live Count-Up Price Display */}
                   <div className="flex items-baseline space-x-3 mt-1">
-                    <span className="font-jetbrains font-bold text-[38px] text-text-primary tracking-tighter">
+                    <span className={`font-jetbrains font-bold text-[38px] tracking-tighter transition-all duration-300 ${
+                      priceDirection === "UP"
+                        ? "text-accent-green"
+                        : priceDirection === "DOWN"
+                        ? "text-accent-red"
+                        : "text-text-primary"
+                    }`}>
                       <PriceCountUp endValue={stockData.currentPrice} />
                     </span>
                     
@@ -636,6 +693,14 @@ export default function Dashboard() {
                   <AIBrainPanel aiResult={aiResult} />
                 </div>
 
+              </div>
+
+              {/* WHAT-IF STRESS PORTFOLIO SANDBOX PANEL (Idea 5) */}
+              <div className="w-full pt-2">
+                <PortfolioSandbox
+                  symbol={stockData.symbol}
+                  fundamentals={stockData.fundamentals}
+                />
               </div>
 
               {/* BOTTOM CONTEXT SECTION (Fundamentals & News stacks) */}
