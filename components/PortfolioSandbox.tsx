@@ -178,7 +178,8 @@ export default function PortfolioSandbox({ symbol, fundamentals }: PortfolioSand
   const getAnalystBriefing = () => {
     if (!selectedCatalyst) return "";
     
-    const capitalDiff = projectedCapital - parseFloat(capitalInput);
+    const baseCapital = parseFloat(capitalInput.replace(/[^0-9.]/g, "")) || 100000;
+    const capitalDiff = projectedCapital - baseCapital;
     
     if (selectedCatalyst.id === "hyperdrive") {
       return `AI HYPERDRIVE MULTIPLIER DETECTED: The simulation forecasts a net capital influx of ₹${Math.abs(capitalDiff).toLocaleString("en-IN", { maximumFractionDigits: 0 })} over 30 days. ${symbol}'s fundamental posture makes it an exceptional vehicle for tech multiple expansion, compounding value rapidly with a high Vol-Shock Beta of ${volBeta}.`;
